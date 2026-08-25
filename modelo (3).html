@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Teste S3 - Firestore Save/Read</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 20px; }
+  input { display: block; width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }
+  button { padding: 8px 16px; margin-right: 8px; margin-bottom: 20px; cursor: pointer; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  #status { font-size: 13px; color: #555; margin-bottom: 15px; }
+</style>
+</head>
+<body>
+
+<h1>Teste S3 — Firestore (save/read)</h1>
+<p id="status">Pronto.</p>
+
+<h3>Salvar novo aluno</h3>
+<input id="nome" placeholder="Nome">
+<input id="idade" type="number" placeholder="Idade">
+<input id="curso" placeholder="Curso">
+<button onclick="salvarAluno()">Salvar</button>
+
+<h3>Alunos cadastrados</h3>
+<button onclick="listarAlunos()">Listar</button>
+<ul id="lista"></ul>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAcY3OfrHhx8v2HqmCN7wX2C-eJkIf6qxM",
+  authDomain: "nuvem2-igor.firebaseapp.com",
+  projectId: "nuvem2-igor",
+  storageBucket: "nuvem2-igor.firebasestorage.app",
+  messagingSenderId: "423470507833",
+  appId: "1:423470507833:web:29de37149d1b3d330eaae8",
+  measurementId: "G-CT2210YFX8"
+};
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const status = document.getElementById("status");
+
+  window.salvarAluno = async function () {
+    const nome = document.getElementById("nome").value;
+    const idade = Number(document.getElementById("idade").value);
+    const curso = document.getElementById("curso").value;
+
+    if (!nome || !curso) {
+      status.textContent = "Preencha nome e curso antes de salvar.";
+      return;
+    }
+
+    try {
+      status.textContent = "Salvando...";
+      await addDoc(collection(db, "alunos"), { nome, idade, curso });
+      status.textContent = "Aluno salvo com sucesso.";
+      document.getElementById("nome").value = "";
+      document.getElementById("idade").value = "";
+      document.getElementById("curso").value = "";
+    } catch (erro) {
+      status.textContent = "Erro ao salvar: " + erro.message;
+      console.error(erro);
+    }
+  };
+
+  window.listarAlunos = async function () {
+    const lista = document.getElementById("lista");
+    lista.innerHTML = "";
+    status.textContent = "Carregando...";
+
+    try {
+      const querySnapshot = await getDocs(collection(db, "alunos"));
+      querySnapshot.forEach((doc) => { 
+        const d = doc.data();
+        
+        lista.innerHTML += `<li> ${d.nome} — ${d.idade} anos — ${d.curso};
+       <button onClick = "editarAluno('${doc.id}')">Editar</button>
+       <button onClick = "apagarAluno('${doc.id}')">Apagar</button>
+       </li>`;
+      });
+
+      status.textContent = `${querySnapshot.size} aluno(s) carregado(s).`;
+    } catch (erro) {
+      status.textContent = "Erro ao listar: " + erro.message;
+      console.error(erro);
+    }
+  };
+  window.editarAluno = async function (id){
+    const novoNome = prompt("Novo nome:");
+    if(!novoNome) return;
+
+    const docRef = doc(db, "alunos", id);
+    await updateDoc (docRed, {nome: novoNome});
+    listarAlunos();
+  };
+window.apagarAluno = async function (id){
+  const confirmar = corfirm("Tem certeza que deseja apagar");
+  if(!confirmar) return;
+
+  const docRef = doc(db, "alunos", id);
+  await deleteDoc(docRef);
+  listarAlunos();
+  };
+  
+</script>
+
+</body>
+</html>
